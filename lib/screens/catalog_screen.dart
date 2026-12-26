@@ -14,7 +14,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
   late Future<List<ProductItem>> _productsFuture;
 
   static const String _defaultBatchId = 'c91f1b32-8e4c-11ef-9a2b-0242ac120002';
-  static const String _defaultPassportCode = 'RR-MO-001';
 
   @override
   void initState() {
@@ -26,25 +25,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
     setState(() {
       _productsFuture = _api.fetchProducts();
     });
-  }
-
-  void _openBatchPassport(String code) {
-    final controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..loadRequest(Uri.parse(RaipurRootsApi.passportUrl(code)));
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: Text('Batch Passport • $code'),
-            backgroundColor: const Color(0xFF1B4332),
-            foregroundColor: Colors.white,
-          ),
-          body: WebViewWidget(controller: controller),
-        ),
-      ),
-    );
   }
 
   Future<void> _showQuickOrderSheet(ProductItem product) async {
@@ -414,4 +394,5 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 }
+
 
