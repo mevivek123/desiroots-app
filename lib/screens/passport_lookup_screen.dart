@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import '../models/batch_passport.dart';
 import '../services/batch_passport_service.dart';
+import 'order_tracking_screen.dart';
 
 class PassportLookupScreen extends StatefulWidget {
   const PassportLookupScreen({super.key});
@@ -139,8 +140,31 @@ class _PassportLookupScreenState extends State<PassportLookupScreen> {
                 ),
               ),
             ),
+          if (p != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => OrderTrackingScreen(
+                        orderCode: p.code,
+                        service: _service,
+                        initialDelivery: p.delivery,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Track Delivery'),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
