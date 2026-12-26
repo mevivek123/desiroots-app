@@ -5,7 +5,7 @@
 }
 
 android {
-    namespace = "com.example.raipur_roots_app"
+    namespace = "com.savirm.desiroots"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -32,3 +32,4 @@ android {
 flutter {
     source = "../.."
 }
+
