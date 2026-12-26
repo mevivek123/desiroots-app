@@ -11,6 +11,7 @@
   final String fssaiReference;
   final String productionMethod;
   final String rawMaterialOrigin;
+  final DeliveryTracking? delivery;
 
   BatchPassport({
     required this.code,
@@ -25,9 +26,11 @@
     required this.fssaiReference,
     required this.productionMethod,
     required this.rawMaterialOrigin,
+    this.delivery,
   });
 
   factory BatchPassport.fromJson(Map<String, dynamic> json) {
+    final deliveryJson = json['delivery'];
     return BatchPassport(
       code: json['code'] ?? '',
       status: json['status'] ?? 'PENDING',
@@ -41,6 +44,64 @@
       fssaiReference: json['fssai_reference'] ?? '',
       productionMethod: json['production_method'] ?? '',
       rawMaterialOrigin: json['raw_material_origin'] ?? '',
+      delivery: deliveryJson is Map<String, dynamic>
+          ? DeliveryTracking.fromJson(deliveryJson)
+          : null,
+    );
+  }
+}
+
+class GeoPointData {
+  const GeoPointData({
+    required this.lat,
+    required this.lng,
+    required this.label,
+  });
+
+  final double lat;
+  final double lng;
+  final String label;
+
+  factory GeoPointData.fromJson(Map<String, dynamic> json, String fallbackLabel) {
+    return GeoPointData(
+      lat: (json['lat'] as num?)?.toDouble() ?? 21.2514,
+      lng: (json['lng'] as num?)?.toDouble() ?? 81.6296,
+      label: (json['label'] as String?) ?? fallbackLabel,
+    );
+  }
+}
+
+class DeliveryTracking {
+  const DeliveryTracking({
+    required this.stage,
+    required this.etaMinutes,
+    required this.origin,
+    required this.rider,
+    required this.dest,
+  });
+
+  final String stage;
+  final int etaMinutes;
+  final GeoPointData origin;
+  final GeoPointData rider;
+  final GeoPointData dest;
+
+  factory DeliveryTracking.fromJson(Map<String, dynamic> json) {
+    return DeliveryTracking(
+      stage: (json['stage'] as String?) ?? 'PACKED',
+      etaMinutes: (json['eta_minutes'] as num?)?.toInt() ?? 0,
+      origin: GeoPointData.fromJson(
+        (json['origin'] as Map<String, dynamic>?) ?? const {},
+        'Raipur Hub',
+      ),
+      rider: GeoPointData.fromJson(
+        (json['rider'] as Map<String, dynamic>?) ?? const {},
+        'Rider',
+      ),
+      dest: GeoPointData.fromJson(
+        (json['dest'] as Map<String, dynamic>?) ?? const {},
+        'Customer',
+      ),
     );
   }
 }
