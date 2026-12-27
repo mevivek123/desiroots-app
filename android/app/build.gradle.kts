@@ -22,6 +22,12 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("debug")
@@ -32,4 +38,5 @@ android {
 flutter {
     source = "../.."
 }
+
 
