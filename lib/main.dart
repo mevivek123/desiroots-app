@@ -15,8 +15,19 @@ class DesiRootsApp extends StatelessWidget {
       title: 'DesiRoots',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B4332)),
         useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1B4332),
+          primary: const Color(0xFF1B4332),
+          surface: const Color(0xFFF6F8F5),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF6F8F5),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF1B4332),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+        ),
       ),
       home: const ShellScaffold(),
       routes: {
