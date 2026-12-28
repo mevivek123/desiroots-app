@@ -1,35 +1,39 @@
-﻿plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
-    id("dev.flutter.flutter-gradle-plugin")
+plugins {
+id("com.android.application")
+id("org.jetbrains.kotlin.android")
+// The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
-    namespace = "com.savirm.desiroots"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+namespace = "com.savirm.desiroots"
+compileSdk = flutter.compileSdkVersion
+ndkVersion = flutter.ndkVersion
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
+compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
 
-    defaultConfig {
-        applicationId = "com.savirm.desiroots"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
-    }
+defaultConfig {
+    applicationId = "com.savirm.desiroots"
+    minSdk = flutter.minSdkVersion
+    targetSdk = flutter.targetSdkVersion
+    versionCode = flutter.versionCode
+    versionName = flutter.versionName
+}
 
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("debug")
-        }
+buildTypes {
+    release {
+        signingConfig = signingConfigs.getByName("debug")
     }
+}
+}
+
+kotlin {
+jvmToolchain(17)
 }
 
 flutter {
-    source = "../.."
+source = "../.."
 }
