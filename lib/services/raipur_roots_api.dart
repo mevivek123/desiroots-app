@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ProductItem {
@@ -124,7 +124,31 @@ class RaipurRootsApi {
     }
     return data;
   }
+
+  Future<Map<String, dynamic>> placeCartOrder({
+    required String customerId,
+    required String deliveryAddress,
+    required List<Map<String, dynamic>> items,
+    String deliverySlot = 'MORNING_FRESH',
+    String paymentMethod = 'COD',
+    double deliveryFee = 20,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/v1/orders'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'customer_id': customerId,
+        'delivery_slot': deliverySlot,
+        'payment_method': paymentMethod,
+        'delivery_address': deliveryAddress,
+        'delivery_fee': deliveryFee,
+        'items': items,
+      }),
+    );
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception(data['details'] ?? data['error'] ?? 'Order failed');
+    }
+    return data;
+  }
 }
-
-
-

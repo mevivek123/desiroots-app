@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/catalog_screen.dart';
+import 'app/shell_scaffold.dart';
 import 'screens/passport_lookup_screen.dart';
 
 void main() {
@@ -18,10 +18,7 @@ class DesiRootsApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B4332)),
         useMaterial3: true,
       ),
-      // Option 1: Keep CatalogScreen as home
-      home: const CatalogScreen(),
-      // Option 2: Uncomment below (and comment above) to open Batch Verification directly
-      // home: const PassportLookupScreen(),
+      home: const ShellScaffold(),
       routes: {
         '/verify': (context) => const PassportLookupScreen(),
       },
