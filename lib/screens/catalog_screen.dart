@@ -18,10 +18,12 @@ class CatalogScreen extends StatefulWidget {
 
 class _CatalogScreenState extends State<CatalogScreen> {
   static const Color _forestGreen = Color(0xFF1B4332);
+  static const Color _accentGreen = Color(0xFF2D6A4F);
   static const Color _surfaceBg = Color(0xFFF6F8F5);
   static const Color _borderColor = Color(0xFFDDE5DC);
   static const Color _textDark = Color(0xFF1B3B2B);
   static const Color _textMuted = Color(0xFF63756A);
+  static const Color _badgeBg = Color(0xFFE6F4EA);
 
   final RaipurRootsApi _api = RaipurRootsApi();
   final TextEditingController _searchCtrl = TextEditingController();
@@ -76,7 +78,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   String _formatCategoryLabel(String raw) {
-    if (raw == 'ALL') return 'All Batches';
+    if (raw == 'ALL') return 'All';
     return raw
         .replaceAll('_', ' ')
         .toLowerCase()
@@ -88,341 +90,465 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   IconData _categoryIcon(String raw) {
     final upper = raw.toUpperCase();
-    if (upper.contains('OIL')) return Icons.water_drop_outlined;
-    if (upper.contains('GRAIN') || upper.contains('RICE')) return Icons.grass_outlined;
-    if (upper.contains('SPICE')) return Icons.spa_outlined;
-    return Icons.eco_outlined;
+    if (upper.contains('OIL')) return Icons.water_drop_rounded;
+    if (upper.contains('GRAIN') || upper.contains('RICE')) {
+      return Icons.grass_rounded;
+    }
+    if (upper.contains('SPICE')) return Icons.spa_rounded;
+    return Icons.eco_rounded;
   }
 
-  BoxDecoration _cardDecoration() {
-    return BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _borderColor),
-      boxShadow: [
-        BoxShadow(
-          color: _forestGreen.withValues(alpha: 0.04),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeroBanner() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1B4332), Color(0xFF2D6A4F)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
+  Widget _buildOfferStrip() {
+    final offers = [
+      (
+        'FREE DELIVERY',
+        'On orders above ₹499',
+        Icons.local_shipping_outlined,
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
+      (
+        'BATCH VERIFIED',
+        'Lab & FSSAI passport',
+        Icons.verified_outlined,
+      ),
+      (
+        'PAY ON DELIVERY',
+        'Morning & Evening slots',
+        Icons.payments_outlined,
+      ),
+    ];
+
+    return SizedBox(
+      height: 66,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        scrollDirection: Axis.horizontal,
+        itemCount: offers.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, idx) {
+          final (title, subtitle, icon) = offers[idx];
+          return Container(
+            width: 210,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _borderColor),
             ),
-            child: const Icon(Icons.verified_user_rounded, color: Colors.white),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  'Farm-Direct · Batch Verified',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Small-lot Raipur staples with FSSAI & lab passports.',
-                  style: TextStyle(
-                    color: Color(0xFFD8F3DC),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProductCard(ProductItem item) {
-    final inStock = item.availableStock > 0;
-    final qty = _qtyInCart(item);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(15),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE6F4EA),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(_categoryIcon(item.category), color: _forestGreen),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE6F4EA),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            _formatCategoryLabel(item.category),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: _forestGreen,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: inStock
-                                ? const Color(0xFFF1F6F3)
-                                : const Color(0xFFFDECEC),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            inStock
-                                ? '${item.availableStock.toStringAsFixed(0)} ${item.unitLabel} left'
-                                : 'Out of Stock',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: inStock ? _textMuted : Colors.red.shade800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: _textDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(Icons.store_mall_directory_outlined, size: 15, color: _textMuted),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '${item.manufacturerName} · ${item.city}',
-                  style: const TextStyle(fontSize: 12.5, color: _textMuted),
-                ),
-              ),
-            ],
-          ),
-          if (item.fssaiLicenseNo.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.verified_outlined, size: 14, color: _forestGreen),
-                const SizedBox(width: 6),
-                Text(
-                  'FSSAI ${item.fssaiLicenseNo}',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: _forestGreen,
-                  ),
-                ),
-              ],
-            ),
-          ],
-          const Divider(height: 20, color: _borderColor),
-          Row(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '₹${item.sellingPrice.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: _forestGreen,
-                    ),
-                  ),
-                  Text(
-                    'per ${item.unitLabel}',
-                    style: const TextStyle(fontSize: 11, color: _textMuted),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _textDark,
-                  side: const BorderSide(color: _borderColor),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                onPressed: () => Navigator.pushNamed(context, '/verify'),
-                icon: const Icon(Icons.qr_code_2_rounded, size: 17),
-                label: const Text('Passport', style: TextStyle(fontSize: 12.5)),
-              ),
-              const SizedBox(width: 8),
-              if (!inStock)
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.grey.shade300,
-                    foregroundColor: Colors.grey.shade700,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: null,
-                  child: const Text('Sold Out'),
-                )
-              else if (qty == 0)
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _forestGreen,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => _addToCart(item),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add', style: TextStyle(fontWeight: FontWeight.w600)),
-                )
-              else
                 Container(
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: _forestGreen,
+                    color: _badgeBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Icon(icon, size: 18, color: _forestGreen),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.remove, color: Colors.white, size: 16),
-                        onPressed: () => widget.cart.decrement(item.id),
-                      ),
                       Text(
-                        '$qty',
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: _forestGreen,
+                          letterSpacing: 0.3,
                         ),
                       ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.add, color: Colors.white, size: 16),
-                        onPressed: () => _addToCart(item),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: _textMuted,
+                        ),
                       ),
                     ],
                   ),
                 ),
-            ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildStepperOrAdd(ProductItem item) {
+    final inStock = item.availableStock > 0;
+    final qty = _qtyInCart(item);
+
+    if (!inStock) {
+      return Container(
+        width: 104,
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFDECEC),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.red.shade200),
+        ),
+        child: Text(
+          'SOLD OUT',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: Colors.red.shade800,
+          ),
+        ),
+      );
+    }
+
+    if (qty == 0) {
+      return SizedBox(
+        width: 104,
+        height: 36,
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            elevation: 3,
+            shadowColor: _forestGreen.withValues(alpha: 0.2),
+            backgroundColor: Colors.white,
+            foregroundColor: _forestGreen,
+            side: const BorderSide(color: _forestGreen, width: 1.2),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: EdgeInsets.zero,
+          ),
+          onPressed: () => _addToCart(item),
+          child: const Text(
+            'ADD',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              letterSpacing: 0.6,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: 104,
+      height: 36,
+      decoration: BoxDecoration(
+        color: _forestGreen,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: _forestGreen.withValues(alpha: 0.25),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          InkWell(
+            borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(10),
+            ),
+            onTap: () => widget.cart.decrement(item.id),
+            child: const SizedBox(
+              width: 34,
+              height: 36,
+              child: Icon(Icons.remove, color: Colors.white, size: 16),
+            ),
+          ),
+          Text(
+            '$qty',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 13.5,
+            ),
+          ),
+          InkWell(
+            borderRadius: const BorderRadius.horizontal(
+              right: Radius.circular(10),
+            ),
+            onTap: () => _addToCart(item),
+            child: const SizedBox(
+              width: 34,
+              height: 36,
+              child: Icon(Icons.add, color: Colors.white, size: 16),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBottomCartBar() {
+  Widget _buildProductTile(ProductItem item) {
+    final inStock = item.availableStock > 0;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: _forestGreen.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _badgeBg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.verified_rounded,
+                            size: 12,
+                            color: _forestGreen,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _formatCategoryLabel(item.category).toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: _forestGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      inStock
+                          ? '${item.availableStock.toStringAsFixed(0)} ${item.unitLabel} left'
+                          : 'Out of stock',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: inStock ? _textMuted : Colors.red.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  item.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: _textDark,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '₹${item.sellingPrice.toStringAsFixed(0)} · per ${item.unitLabel}',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: _forestGreen,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${item.manufacturerName} · ${item.city}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: _textMuted),
+                ),
+                if (item.fssaiLicenseNo.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => Navigator.pushNamed(context, '/verify'),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 15,
+                          color: _accentGreen,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'FSSAI ${item.fssaiLicenseNo} · Passport',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: _accentGreen,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 118,
+            child: Column(
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    Container(
+                      height: 104,
+                      width: 118,
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFE6F4EA), Color(0xFFD8E6DF)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _borderColor),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _categoryIcon(item.category),
+                            size: 32,
+                            color: _forestGreen,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item.unitLabel,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: _textDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      child: _buildStepperOrAdd(item),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFloatingCartBar() {
     return ListenableBuilder(
       listenable: widget.cart,
       builder: (context, _) {
         final count = widget.cart.totalItemCount;
         if (count == 0) return const SizedBox.shrink();
 
+        final remainingForFree = 499 - widget.cart.subtotal;
+        final subtitle = remainingForFree > 0
+            ? 'Add ₹${remainingForFree.toStringAsFixed(0)} for free delivery'
+            : 'Free delivery unlocked';
+
         return SafeArea(
           top: false,
           child: Container(
             margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
             decoration: BoxDecoration(
               color: _forestGreen,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: _forestGreen.withValues(alpha: 0.28),
-                  blurRadius: 14,
+                  color: _forestGreen.withValues(alpha: 0.30),
+                  blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
               ],
             ),
             child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(20),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$count ${count == 1 ? 'ITEM' : 'ITEMS'} · ₹${widget.cart.subtotal.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          color: Color(0xFFD8F3DC),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    '$count ${count == 1 ? 'item' : 'items'}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: _forestGreen,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '₹${widget.cart.subtotal.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const Spacer(),
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: 0.14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
                   onPressed: widget.onOpenCart,
-                  icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                  label: const Text('View Cart', style: TextStyle(fontWeight: FontWeight.w700)),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'View Cart',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_rounded, size: 16),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -437,25 +563,43 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return Scaffold(
       backgroundColor: _surfaceBg,
       appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'DesiRoots',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              'Raipur Roots · Farm Direct',
-              style: TextStyle(fontSize: 11, color: Color(0xFFD8E6DF)),
-            ),
-          ],
-        ),
         backgroundColor: _forestGreen,
         foregroundColor: Colors.white,
         elevation: 0,
+        title: const Row(
+          children: [
+            Icon(Icons.location_on_rounded, size: 20, color: Color(0xFFD8F3DC)),
+            SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'Raipur',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+                    ],
+                  ),
+                  Text(
+                    'DesiRoots · Farm-Direct Batches',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: Color(0xFFD8E6DF)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
-            tooltip: 'Scan / View Sample Passport',
+            tooltip: 'Batch Passport',
             icon: const Icon(Icons.qr_code_scanner_rounded),
             onPressed: () => Navigator.pushNamed(context, '/verify'),
           ),
@@ -466,7 +610,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomCartBar(),
+      bottomNavigationBar: _buildFloatingCartBar(),
       body: FutureBuilder<List<ProductItem>>(
         future: _productsFuture,
         builder: (context, snapshot) {
@@ -481,11 +625,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Container(
                   padding: const EdgeInsets.all(20),
-                  decoration: _cardDecoration(),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _borderColor),
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.cloud_off_rounded, size: 36, color: _textMuted),
+                      const Icon(
+                        Icons.cloud_off_rounded,
+                        size: 36,
+                        color: _textMuted,
+                      ),
                       const SizedBox(height: 10),
                       Text(
                         'Could not connect to Raipur Roots API:\n${snapshot.error}',
@@ -494,7 +646,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       ),
                       const SizedBox(height: 14),
                       FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: _forestGreen),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _forestGreen,
+                        ),
                         onPressed: _reloadProducts,
                         child: const Text('Retry'),
                       ),
@@ -507,7 +661,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
           final allProducts = snapshot.data ?? [];
           if (allProducts.isEmpty) {
-            return const Center(child: Text('No active batches available right now.'));
+            return const Center(
+              child: Text('No active batches available right now.'),
+            );
           }
 
           final categories = <String>{
@@ -518,7 +674,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
           final filtered = allProducts.where((p) {
             final matchesCat =
                 _selectedCategory == 'ALL' || p.category == _selectedCategory;
-            final matchesQuery = _query.isEmpty ||
+            final matchesQuery =
+                _query.isEmpty ||
                 p.name.toLowerCase().contains(_query) ||
                 p.manufacturerName.toLowerCase().contains(_query) ||
                 p.city.toLowerCase().contains(_query);
@@ -530,14 +687,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
             builder: (context, _) {
               return Column(
                 children: [
-                  _buildHeroBanner(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+                  Container(
+                    color: _forestGreen,
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                     child: TextField(
                       controller: _searchCtrl,
                       decoration: InputDecoration(
-                        hintText: 'Search oils, makers, or Raipur batches...',
-                        prefixIcon: const Icon(Icons.search_rounded, color: _textMuted),
+                        hintText: 'Search cold-pressed oils, makers, batches...',
+                        hintStyle: const TextStyle(
+                          fontSize: 13.5,
+                          color: _textMuted,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: _forestGreen,
+                        ),
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
@@ -546,20 +710,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               ),
                         filled: true,
                         fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                        enabledBorder: OutlineInputBorder(
+                        contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                        border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: _borderColor),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: _forestGreen, width: 1.5),
+                          borderSide: BorderSide.none,
                         ),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  _buildOfferStrip(),
+                  const SizedBox(height: 10),
                   SizedBox(
-                    height: 44,
+                    height: 38,
                     child: ListView.separated(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       scrollDirection: Axis.horizontal,
@@ -575,21 +738,22 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           backgroundColor: Colors.white,
                           labelStyle: TextStyle(
                             color: selected ? Colors.white : _textDark,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
                           ),
                           side: BorderSide(
                             color: selected ? _forestGreen : _borderColor,
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(99),
                           ),
-                          onSelected: (_) => setState(() => _selectedCategory = cat),
+                          onSelected: (_) =>
+                              setState(() => _selectedCategory = cat),
                         );
                       },
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Expanded(
                     child: RefreshIndicator(
                       color: _forestGreen,
@@ -602,10 +766,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               ],
                             )
                           : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(14, 6, 14, 18),
+                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
                               itemCount: filtered.length,
                               itemBuilder: (context, index) =>
-                                  _buildProductCard(filtered[index]),
+                                  _buildProductTile(filtered[index]),
                             ),
                     ),
                   ),
