@@ -49,7 +49,7 @@ class _CartScreenState extends State<CartScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Checkout • ₹${widget.cart.grandTotal.toStringAsFixed(0)}',
+                      'Checkout ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${widget.cart.grandTotal.toStringAsFixed(0)}',
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -125,11 +125,13 @@ class _CartScreenState extends State<CartScreen> {
                                 final name = nameCtrl.text.trim();
                                 final phone = phoneCtrl.text.trim();
                                 final addr = addressCtrl.text.trim();
+final messenger = ScaffoldMessenger.of(context);
 
-                                if (name.isEmpty || phone.isEmpty || addr.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                final digitsOnly = phone.replaceAll(RegExp(r'[^0-9]'), '');
+if (name.isEmpty || digitsOnly.length != 10 || addr.isEmpty) {
+                                  messenger.showSnackBar(
                                     const SnackBar(
-                                      content: Text('Please fill name, phone, and address.'),
+                                      content: Text('Enter full name, a 10-digit mobile number, and delivery address.'),
                                     ),
                                   );
                                   return;
@@ -160,12 +162,12 @@ class _CartScreenState extends State<CartScreen> {
                                     deliveryFee: widget.cart.deliveryFee,
                                   );
 
-                                  if (!mounted) return;
                                   widget.cart.clear();
-                                  Navigator.of(ctx).pop();
+if (ctx.mounted) Navigator.of(ctx).pop();
+if (!mounted) return;
 
                                   final orderNo = orderResp['order']?['order_number'] ?? 'Confirmed';
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  messenger.showSnackBar(
                                     SnackBar(
                                       backgroundColor: const Color(0xFF1B4332),
                                       content: Text('Order placed! Order #: $orderNo (COD)'),
@@ -175,7 +177,7 @@ class _CartScreenState extends State<CartScreen> {
                                 } catch (e) {
                                   setSheetState(() => submitting = false);
                                   if (!mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  messenger.showSnackBar(
                                     SnackBar(content: Text('Error: $e')),
                                   );
                                 }
@@ -269,7 +271,7 @@ class _CartScreenState extends State<CartScreen> {
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
-                                          '₹${item.product.sellingPrice.toStringAsFixed(0)} / ${item.product.unitLabel}',
+                                          'ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${item.product.sellingPrice.toStringAsFixed(0)} / ${item.product.unitLabel}',
                                           style: TextStyle(color: Colors.grey.shade700),
                                         ),
                                       ],
@@ -319,17 +321,17 @@ class _CartScreenState extends State<CartScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 const Text('Subtotal'),
-                                Text('₹${widget.cart.subtotal.toStringAsFixed(0)}'),
+                                Text('ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${widget.cart.subtotal.toStringAsFixed(0)}'),
                               ],
                             ),
                             const SizedBox(height: 6),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Delivery (Free above ₹499)'),
+                                const Text('Delivery (Free above ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹499)'),
                                 Text(widget.cart.deliveryFee == 0
                                     ? 'FREE'
-                                    : '₹${widget.cart.deliveryFee.toStringAsFixed(0)}'),
+                                    : 'ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${widget.cart.deliveryFee.toStringAsFixed(0)}'),
                               ],
                             ),
                             const Divider(height: 18),
@@ -344,7 +346,7 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                 ),
                                 Text(
-                                  '₹${widget.cart.grandTotal.toStringAsFixed(0)}',
+                                  'ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${widget.cart.grandTotal.toStringAsFixed(0)}',
                                   style: const TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.bold,
