@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../models/batch_passport.dart';
 import '../screens/cart_screen.dart';
 import '../screens/catalog_screen.dart';
+import '../screens/order_tracking_screen.dart';
 import '../screens/passport_lookup_screen.dart';
+import '../services/batch_passport_service.dart';
 import '../state/cart_controller.dart';
 
 class ShellScaffold extends StatefulWidget {
@@ -19,8 +22,10 @@ class _ShellScaffoldState extends State<ShellScaffold> {
   static const Color _borderColor = Color(0xFFDDE5DC);
   static const Color _textDark = Color(0xFF1B3B2B);
   static const Color _textMuted = Color(0xFF63756A);
+  static const Color _badgeBg = Color(0xFFE6F4EA);
 
   final CartController _cart = CartController();
+  final BatchPassportService _passportService = BatchPassportService();
   final TextEditingController _phoneCtrl = TextEditingController();
   int _selectedIndex = 0;
   String? _lastOrderNumber;
@@ -66,7 +71,8 @@ class _ShellScaffoldState extends State<ShellScaffold> {
     });
 
     try {
-      final uri = Uri.parse('https://api.savirm.com/api/v1/orders?phone=$digits');
+      final uri =
+          Uri.parse('https://api.savirm.com/api/v1/orders?phone=$digits');
       final res = await http.get(uri).timeout(const Duration(seconds: 20));
 
       final trimmed = res.body.trimLeft();
@@ -80,13 +86,16 @@ class _ShellScaffoldState extends State<ShellScaffold> {
       }
 
       final decoded = jsonDecode(res.body);
-      if (res.statusCode >= 200 && res.statusCode < 300 && decoded is Map<String, dynamic>) {
+      if (res.statusCode >= 200 &&
+          res.statusCode < 300 &&
+          decoded is Map<String, dynamic>) {
         final list = (decoded['orders'] as List<dynamic>?) ?? const [];
         if (!mounted) return;
         setState(() {
           _orders = list;
           if (list.isNotEmpty && list.first is Map<String, dynamic>) {
-            final latestNum = (list.first as Map<String, dynamic>)['order_number']?.toString();
+            final latestNum =
+                (list.first as Map<String, dynamic>)['order_number']?.toString();
             if (latestNum != null && latestNum.isNotEmpty) {
               _lastOrderNumber = latestNum;
             }
@@ -127,14 +136,15 @@ class _ShellScaffoldState extends State<ShellScaffold> {
 
   String _formatSlot(String raw) {
     if (raw == 'MORNING_FRESH') return 'Morning Fresh Slot (6–9 AM)';
+    if (raw == 'EVENING_BATCH') return 'Evening Batch Slot';
     if (raw.isEmpty) return 'Standard Delivery Slot';
     return raw.replaceAll('_', ' ');
   }
 
   String _formatStatus(String raw) {
-    if (raw == 'PLACED') return 'Order Placed';
-    if (raw.isEmpty) return 'Order Placed';
-    return raw.replaceAll('_', ' ');
+    final upper = raw.toUpperCase();
+    if (upper == 'PLACED' || upper.isEmpty) return 'Order Placed';
+    return upper.replaceAll('_', ' ');
   }
 
   String? _formatAmount(dynamic raw) {
@@ -146,67 +156,97 @@ class _ShellScaffoldState extends State<ShellScaffold> {
         : '₹${parsed.toStringAsFixed(2)}';
   }
 
+  void _openTracking(String code) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => OrderTrackingScreen(
+          orderCode: code,
+          service: _passportService,
+          initialDelivery: null as DeliveryTracking?,
+        ),
+      ),
+    );
+  }
+
   Widget _buildOrdersTab() {
     return Scaffold(
       backgroundColor: _surfaceBg,
       appBar: AppBar(
+        backgroundColor: _forestGreen,
+        foregroundColor: Colors.white,
+        elevation: 0,
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Orders',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
             ),
             Text(
-              'Raipur Roots · Farm Direct',
+              'Raipur Roots · Live Status & History',
               style: TextStyle(fontSize: 11, color: Color(0xFFD8E6DF)),
             ),
           ],
         ),
-        backgroundColor: _forestGreen,
-        foregroundColor: Colors.white,
-        elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Refresh Orders',
+            onPressed: _loadingOrders ? null : _fetchOrdersByPhone,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
-            decoration: _surfaceCardDecoration(),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1B4332), Color(0xFF2D6A4F)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE6F4EA),
+                    color: Colors.white.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.verified_user_outlined, color: _forestGreen, size: 20),
+                  child: const Icon(
+                    Icons.receipt_long_rounded,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Recent Order Status',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: _textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
                       Text(
                         _lastOrderNumber == null
-                            ? 'No recent checkout in this session yet. Add items in Shop and checkout from Cart.'
-                            : 'Order #$_lastOrderNumber placed with Cash on Delivery.',
+                            ? 'No recent checkout yet'
+                            : 'Latest Order #$_lastOrderNumber',
                         style: const TextStyle(
-                          fontSize: 13,
-                          height: 1.35,
-                          color: _textMuted,
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _lastOrderNumber == null
+                            ? 'Add items in Shop and checkout with COD.'
+                            : 'Cash on Delivery · Fetch by phone for live updates.',
+                        style: const TextStyle(
+                          color: Color(0xFFD8F3DC),
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -215,27 +255,27 @@ class _ShellScaffoldState extends State<ShellScaffold> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: _surfaceCardDecoration(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Fetch Orders by Mobile',
+                  'Track Orders by Mobile',
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
                     color: _textDark,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 const Text(
-                  'Look up active and past orders linked to your Raipur delivery number.',
+                  'Enter your 10-digit Raipur delivery number.',
                   style: TextStyle(fontSize: 12, color: _textMuted),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -243,48 +283,62 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                         controller: _phoneCtrl,
                         keyboardType: TextInputType.phone,
                         maxLength: 10,
+                        onSubmitted: (_) => _fetchOrdersByPhone(),
                         decoration: InputDecoration(
                           counterText: '',
                           hintText: '10-digit mobile number',
-                          prefixIcon: const Icon(Icons.phone_android_rounded, size: 18),
+                          prefixIcon: const Icon(
+                            Icons.phone_android_rounded,
+                            size: 18,
+                            color: _forestGreen,
+                          ),
                           filled: true,
                           fillColor: _surfaceBg,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: const BorderSide(color: _borderColor),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: _forestGreen, width: 1.5),
+                            borderSide: const BorderSide(
+                              color: _forestGreen,
+                              width: 1.5,
+                            ),
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _forestGreen,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _forestGreen,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      onPressed: _loadingOrders ? null : _fetchOrdersByPhone,
-                      child: _loadingOrders
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
+                        onPressed: _loadingOrders ? null : _fetchOrdersByPhone,
+                        child: _loadingOrders
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Fetch',
+                                style: TextStyle(fontWeight: FontWeight.w700),
                               ),
-                            )
-                          : const Text(
-                              'Fetch',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -299,28 +353,50 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                     ),
                     child: Text(
                       _ordersError!,
-                      style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.red.shade900,
+                      ),
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          if (_orders.isNotEmpty)
+          const SizedBox(height: 12),
+          if (_orders.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 2, bottom: 8),
+              child: Text(
+                'PAST & ACTIVE ORDERS (${_orders.length})',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                  color: _textMuted,
+                ),
+              ),
+            ),
             ..._orders.map((raw) {
-              final row = raw is Map<String, dynamic> ? raw : <String, dynamic>{};
+              final row =
+                  raw is Map<String, dynamic> ? raw : <String, dynamic>{};
               return _buildOrderCard(row);
-            })
-          else if (_hasSearchedOrders && !_loadingOrders && _ordersError == null)
+            }),
+          ] else if (_hasSearchedOrders &&
+              !_loadingOrders &&
+              _ordersError == null)
             Container(
               padding: const EdgeInsets.all(22),
               decoration: _surfaceCardDecoration(),
-              child: const Column(
+              child: Column(
                 children: [
-                  Icon(Icons.receipt_long_outlined, size: 36, color: _textMuted),
-                  SizedBox(height: 8),
-                  Text(
+                  const Icon(
+                    Icons.receipt_long_outlined,
+                    size: 36,
+                    color: _textMuted,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
                     'No orders found for this number',
                     style: TextStyle(
                       fontSize: 14,
@@ -328,11 +404,23 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                       color: _textDark,
                     ),
                   ),
-                  SizedBox(height: 4),
-                  Text(
+                  const SizedBox(height: 4),
+                  const Text(
                     'Verify the 10-digit mobile number or place a new COD order from Shop.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: _textMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _forestGreen,
+                      side: const BorderSide(color: _borderColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () => setState(() => _selectedIndex = 0),
+                    child: const Text('Browse Shop'),
                   ),
                 ],
               ),
@@ -344,32 +432,37 @@ class _ShellScaffoldState extends State<ShellScaffold> {
 
   Widget _buildOrderCard(Map<String, dynamic> order) {
     final orderNumber = order['order_number']?.toString() ?? 'Order';
-    final status = (order['order_status'] ?? 'PLACED').toString();
+    final status = (order['order_status'] ?? 'PLACED').toString().toUpperCase();
     final payMethod = (order['payment_method'] ?? 'COD').toString();
     final payStatus = (order['payment_status'] ?? 'PENDING').toString();
     final slot = (order['delivery_slot'] ?? '').toString();
     final totalText = _formatAmount(order['total_amount']);
+    final batchCode = order['batch_code']?.toString();
 
-    final isPlaced = status == 'PLACED';
-    final isPacked = status == 'PACKED' || status == 'OUT_FOR_DELIVERY' || status == 'DELIVERED';
+    final isPacked = status == 'PACKED' ||
+        status == 'OUT_FOR_DELIVERY' ||
+        status == 'DELIVERED';
+    final isDispatched =
+        status == 'OUT_FOR_DELIVERY' || status == 'DELIVERED';
     final isDelivered = status == 'DELIVERED';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       decoration: _surfaceCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Order #$orderNumber',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: _textDark,
+              Expanded(
+                child: Text(
+                  'Order #$orderNumber',
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: _textDark,
+                  ),
                 ),
               ),
               if (totalText != null)
@@ -377,50 +470,50 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                   totalText,
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     color: _forestGreen,
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
+            spacing: 6,
             runSpacing: 6,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                 decoration: BoxDecoration(
-                  color: isPlaced ? const Color(0xFFE6F4EA) : const Color(0xFFEEF2F0),
-                  borderRadius: BorderRadius.circular(20),
+                  color: _badgeBg,
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   _formatStatus(status),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isPlaced ? _forestGreen : _textDark,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: _forestGreen,
                   ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF8E1),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '$payMethod · $payStatus',
                   style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
                     color: Color(0xFF8D6E00),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const Divider(height: 18, color: _borderColor),
           Row(
             children: [
               const Icon(Icons.schedule_rounded, size: 16, color: _forestGreen),
@@ -429,20 +522,37 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                 child: Text(
                   _formatSlot(slot),
                   style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                     color: _textDark,
                   ),
                 ),
               ),
+              if (batchCode != null && batchCode.isNotEmpty)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: _forestGreen,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () => _openTracking(batchCode),
+                  icon: const Icon(Icons.map_outlined, size: 16),
+                  label: const Text(
+                    'Track',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               _stepDot('Placed', true),
               Expanded(child: _stepLine(isPacked)),
               _stepDot('Packed', isPacked),
+              Expanded(child: _stepLine(isDispatched)),
+              _stepDot('On Way', isDispatched),
               Expanded(child: _stepLine(isDelivered)),
               _stepDot('Delivered', isDelivered),
             ],
@@ -456,7 +566,9 @@ class _ShellScaffoldState extends State<ShellScaffold> {
     return Column(
       children: [
         Icon(
-          active ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+          active
+              ? Icons.check_circle_rounded
+              : Icons.radio_button_unchecked_rounded,
           size: 16,
           color: active ? _forestGreen : const Color(0xFFB7C4BC),
         ),
@@ -464,8 +576,8 @@ class _ShellScaffoldState extends State<ShellScaffold> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            fontSize: 10.5,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w400,
             color: active ? _forestGreen : _textMuted,
           ),
         ),
