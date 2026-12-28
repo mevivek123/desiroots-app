@@ -127,7 +127,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         itemBuilder: (context, idx) {
           final (title, subtitle, icon) = offers[idx];
           return Container(
-            width: 210,
+            width: 182,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -347,7 +347,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     const SizedBox(width: 8),
                     Text(
                       inStock
-                          ? '${item.availableStock.toStringAsFixed(0)} ${item.unitLabel} left'
+                          ? '· ${item.availableStock.toStringAsFixed(0)} left'
                           : 'Out of stock',
                       style: TextStyle(
                         fontSize: 11,
@@ -734,6 +734,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         return ChoiceChip(
                           label: Text(_formatCategoryLabel(cat)),
                           selected: selected,
+                          checkmarkColor: Colors.white,
                           selectedColor: _forestGreen,
                           backgroundColor: Colors.white,
                           labelStyle: TextStyle(
