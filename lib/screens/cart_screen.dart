@@ -4,7 +4,7 @@ import '../state/cart_controller.dart';
 
 class CartScreen extends StatefulWidget {
 final CartController cart;
-final VoidCallback onOrderPlaced;
+final void Function(String? orderNumber) onOrderPlaced;
 
 const CartScreen({
 super.key,
@@ -51,7 +51,7 @@ await showModalBottomSheet(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Checkout • ₹${widget.cart.grandTotal.toStringAsFixed(0)}',
+                  'Checkout â€¢ â‚¹${widget.cart.grandTotal.toStringAsFixed(0)}',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -199,7 +199,7 @@ await showModalBottomSheet(
                                   content: Text('Order placed! Order #: $orderNo (COD)'),
                                 ),
                               );
-                              widget.onOrderPlaced();
+                              widget.onOrderPlaced(orderResp['order']?['order_number']?.toString());
                             } catch (e) {
                               if (!ctx.mounted) return;
                               setSheetState(() {
@@ -297,7 +297,7 @@ return ListenableBuilder(
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '₹${item.product.sellingPrice.toStringAsFixed(0)} / ${item.product.unitLabel}',
+                                      'â‚¹${item.product.sellingPrice.toStringAsFixed(0)} / ${item.product.unitLabel}',
                                       style: TextStyle(color: Colors.grey.shade700),
                                     ),
                                   ],
@@ -347,17 +347,17 @@ return ListenableBuilder(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Subtotal'),
-                            Text('₹${widget.cart.subtotal.toStringAsFixed(0)}'),
+                            Text('â‚¹${widget.cart.subtotal.toStringAsFixed(0)}'),
                           ],
                         ),
                         const SizedBox(height: 6),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Delivery (Free above ₹499)'),
+                            const Text('Delivery (Free above â‚¹499)'),
                             Text(widget.cart.deliveryFee == 0
                                 ? 'FREE'
-                                : '₹${widget.cart.deliveryFee.toStringAsFixed(0)}'),
+                                : 'â‚¹${widget.cart.deliveryFee.toStringAsFixed(0)}'),
                           ],
                         ),
                         const Divider(height: 18),
@@ -372,7 +372,7 @@ return ListenableBuilder(
                               ),
                             ),
                             Text(
-                              '₹${widget.cart.grandTotal.toStringAsFixed(0)}',
+                              'â‚¹${widget.cart.grandTotal.toStringAsFixed(0)}',
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
