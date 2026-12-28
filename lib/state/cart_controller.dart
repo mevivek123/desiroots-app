@@ -16,7 +16,7 @@ class CartItem {
 }
 
 class CartController extends ChangeNotifier {
-  static const String defaultBatchId = 'c91f1b32-8e4c-11ef-9a2b-0242ac120002';
+  static const String defaultBatchId = '33333333-3333-3333-3333-333333333333';
 
   final Map<String, CartItem> _items = {};
 
