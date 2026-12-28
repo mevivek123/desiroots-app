@@ -333,7 +333,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             border: Border.all(color: _borderColor),
                           ),
                           child: Text(
-                            eta > 0 ? 'ETA $eta min' : 'Arrived',
+                            stage.toUpperCase() == 'DELIVERED'
+                                ? 'Delivered'
+                                : (eta > 0 ? 'ETA $eta min' : 'Preparing'),
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
