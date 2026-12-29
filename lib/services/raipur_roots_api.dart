@@ -8,11 +8,14 @@ class ProductItem {
   final String category;
   final String collectionType;
   final String unitLabel;
+  final int minOrderQty;
+  final int maxOrderQty;
   final double sellingPrice;
   final String manufacturerName;
   final String city;
   final String fssaiLicenseNo;
   final double availableStock;
+  final String? batchId;
 
   ProductItem({
     required this.id,
@@ -21,14 +24,33 @@ class ProductItem {
     required this.category,
     required this.collectionType,
     required this.unitLabel,
+    this.minOrderQty = 1,
+    this.maxOrderQty = 10,
     required this.sellingPrice,
     required this.manufacturerName,
     required this.city,
     required this.fssaiLicenseNo,
     required this.availableStock,
+    this.batchId,
   });
 
+  static int _parseInt(dynamic value, int fallback) {
+    if (value == null) return fallback;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    final parsed = int.tryParse(value.toString());
+    if (parsed != null) return parsed;
+    final asDouble = double.tryParse(value.toString());
+    return asDouble?.toInt() ?? fallback;
+  }
+
   factory ProductItem.fromJson(Map<String, dynamic> json) {
+    final minQty = _parseInt(json['min_order_qty'], 1);
+    final rawMax = _parseInt(json['max_order_qty'], 10);
+    final safeMin = minQty < 1 ? 1 : minQty;
+    final safeMax = rawMax < safeMin ? safeMin : rawMax;
+    final rawBatchId = json['batch_id']?.toString().trim();
+
     return ProductItem(
       id: json['id'].toString(),
       sku: json['sku']?.toString() ?? '',
@@ -36,11 +58,14 @@ class ProductItem {
       category: json['category']?.toString() ?? '',
       collectionType: json['collection_type']?.toString() ?? '',
       unitLabel: json['unit_label']?.toString() ?? '',
+      minOrderQty: safeMin,
+      maxOrderQty: safeMax,
       sellingPrice: double.tryParse(json['selling_price'].toString()) ?? 0.0,
       manufacturerName: json['manufacturer_name']?.toString() ?? '',
       city: json['city']?.toString() ?? 'Raipur',
       fssaiLicenseNo: json['fssai_license_no']?.toString() ?? '',
       availableStock: double.tryParse(json['available_stock'].toString()) ?? 0.0,
+      batchId: (rawBatchId == null || rawBatchId.isEmpty) ? null : rawBatchId,
     );
   }
 }
@@ -65,7 +90,7 @@ class RaipurRootsApi {
         .toList();
   }
 
-  Future<Map<String, dynamic>> registerOrGetCustomer({
+  Future> registerOrGetCustomer({
     required String fullName,
     required String phone,
     required String deliveryAddress,
@@ -90,7 +115,7 @@ class RaipurRootsApi {
     return data['customer'] as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> placeOrder({
+  Future> placeOrder({
     required String customerId,
     required String deliveryAddress,
     required String productId,
@@ -125,10 +150,10 @@ class RaipurRootsApi {
     return data;
   }
 
-  Future<Map<String, dynamic>> placeCartOrder({
+  Future> placeCartOrder({
     required String customerId,
     required String deliveryAddress,
-    required List<Map<String, dynamic>> items,
+    required List> items,
     String deliverySlot = 'MORNING_FRESH',
     String paymentMethod = 'COD',
     double deliveryFee = 20,
