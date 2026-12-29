@@ -18,10 +18,12 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   static const Color _forestGreen = Color(0xFF1B4332);
+  static const Color _accentGreen = Color(0xFF2D6A4F);
   static const Color _surfaceBg = Color(0xFFF6F8F5);
   static const Color _borderColor = Color(0xFFDDE5DC);
   static const Color _textDark = Color(0xFF1B3B2B);
   static const Color _textMuted = Color(0xFF63756A);
+  static const Color _badgeBg = Color(0xFFE6F4EA);
 
   final RaipurRootsApi _api = RaipurRootsApi();
 
@@ -48,7 +50,8 @@ class _CartScreenState extends State<CartScreen> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: icon == null ? null : Icon(icon, color: _textMuted, size: 20),
+      prefixIcon:
+          icon == null ? null : Icon(icon, color: _forestGreen, size: 20),
       filled: true,
       fillColor: _surfaceBg,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -112,7 +115,7 @@ class _CartScreenState extends State<CartScreen> {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE6F4EA),
+                            color: _badgeBg,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(
@@ -130,15 +133,15 @@ class _CartScreenState extends State<CartScreen> {
                                 'Cash on Delivery Checkout',
                                 style: TextStyle(
                                   fontSize: 17,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                   color: _textDark,
                                 ),
                               ),
                               Text(
-                                'Total payable: ₹${widget.cart.grandTotal.toStringAsFixed(0)}',
+                                'Payable on delivery: ₹${widget.cart.grandTotal.toStringAsFixed(0)}',
                                 style: const TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                   color: _forestGreen,
                                 ),
                               ),
@@ -159,10 +162,11 @@ class _CartScreenState extends State<CartScreen> {
                     TextField(
                       controller: phoneCtrl,
                       keyboardType: TextInputType.phone,
+                      maxLength: 10,
                       decoration: _fieldDecoration(
                         label: 'Mobile Number (10 digits)',
                         icon: Icons.phone_outlined,
-                      ),
+                      ).copyWith(counterText: ''),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -187,7 +191,7 @@ class _CartScreenState extends State<CartScreen> {
                       'Delivery Slot',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: _textDark,
                       ),
                     ),
@@ -198,13 +202,14 @@ class _CartScreenState extends State<CartScreen> {
                           child: ChoiceChip(
                             label: const Center(child: Text('Morning Fresh')),
                             selected: slot == 'MORNING_FRESH',
+                            checkmarkColor: Colors.white,
                             selectedColor: _forestGreen,
                             backgroundColor: _surfaceBg,
                             labelStyle: TextStyle(
                               color: slot == 'MORNING_FRESH'
                                   ? Colors.white
                                   : _textDark,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               fontSize: 12.5,
                             ),
                             side: BorderSide(
@@ -224,13 +229,14 @@ class _CartScreenState extends State<CartScreen> {
                           child: ChoiceChip(
                             label: const Center(child: Text('Evening Batch')),
                             selected: slot == 'EVENING_BATCH',
+                            checkmarkColor: Colors.white,
                             selectedColor: _forestGreen,
                             backgroundColor: _surfaceBg,
                             labelStyle: TextStyle(
                               color: slot == 'EVENING_BATCH'
                                   ? Colors.white
                                   : _textDark,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               fontSize: 12.5,
                             ),
                             side: BorderSide(
@@ -375,7 +381,7 @@ class _CartScreenState extends State<CartScreen> {
                             : const Text(
                                 'Confirm COD Order',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                   fontSize: 15,
                                 ),
                               ),
@@ -404,7 +410,7 @@ class _CartScreenState extends State<CartScreen> {
             children: [
               CircleAvatar(
                 radius: 30,
-                backgroundColor: Color(0xFFE6F4EA),
+                backgroundColor: _badgeBg,
                 child: Icon(
                   Icons.shopping_bag_outlined,
                   size: 30,
@@ -416,13 +422,13 @@ class _CartScreenState extends State<CartScreen> {
                 'Your cart is empty',
                 style: TextStyle(
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                   color: _textDark,
                 ),
               ),
               SizedBox(height: 6),
               Text(
-                'Add farm-direct Raipur batches from the Shop tab to start an order.',
+                'Add farm-direct Raipur batches from Shop to start an order.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: _textMuted),
               ),
@@ -433,110 +439,252 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Widget _buildCartItemCard(CartItem item) {
-    final lineTotal = item.product.sellingPrice * item.quantity;
+  Widget _buildFreeDeliveryBar(double subtotal) {
+    const threshold = 499.0;
+    final progress = (subtotal / threshold).clamp(0.0, 1.0);
+    final remaining = threshold - subtotal;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
+      margin: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      padding: const EdgeInsets.all(12),
+      decoration: _cardDecoration(radius: 14),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE6F4EA),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.eco_outlined,
-                  color: _forestGreen,
-                  size: 20,
-                ),
+              const Icon(
+                Icons.local_shipping_outlined,
+                size: 17,
+                color: _forestGreen,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.product.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        color: _textDark,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '₹${item.product.sellingPrice.toStringAsFixed(0)} / ${item.product.unitLabel}',
-                      style: const TextStyle(fontSize: 12.5, color: _textMuted),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                '₹${lineTotal.toStringAsFixed(0)}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15.5,
-                  color: _forestGreen,
+                child: Text(
+                  remaining > 0
+                      ? 'Add ₹${remaining.toStringAsFixed(0)} more for FREE Raipur delivery'
+                      : 'Free Raipur delivery unlocked on this order',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: _forestGreen,
+                  ),
                 ),
               ),
             ],
           ),
-          const Divider(height: 18, color: _borderColor),
-          Row(
-            children: [
-              TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.red.shade700,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  visualDensity: VisualDensity.compact,
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: _badgeBg,
+              valueColor: const AlwaysStoppedAnimation<Color>(_accentGreen),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCartItemRow(CartItem item) {
+    final lineTotal = item.product.sellingPrice * item.quantity;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(13),
+      decoration: _cardDecoration(radius: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _badgeBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.eco_rounded,
+              color: _forestGreen,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                    color: _textDark,
+                    height: 1.2,
+                  ),
                 ),
-                onPressed: () => widget.cart.remove(item.product.id),
-                icon: const Icon(Icons.delete_outline_rounded, size: 17),
-                label: const Text('Remove', style: TextStyle(fontSize: 12.5)),
-              ),
-              const Spacer(),
+                const SizedBox(height: 3),
+                Text(
+                  '₹${item.product.sellingPrice.toStringAsFixed(0)} · ${item.product.unitLabel}',
+                  style: const TextStyle(fontSize: 12, color: _textMuted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
               Container(
+                height: 32,
                 decoration: BoxDecoration(
                   color: _forestGreen,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(9),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(
-                        Icons.remove,
-                        color: Colors.white,
-                        size: 16,
+                    InkWell(
+                      borderRadius: const BorderRadius.horizontal(
+                        left: Radius.circular(9),
                       ),
-                      onPressed: () => widget.cart.decrement(item.product.id),
+                      onTap: () => widget.cart.decrement(item.product.id),
+                      child: const SizedBox(
+                        width: 30,
+                        height: 32,
+                        child: Icon(Icons.remove, color: Colors.white, size: 15),
+                      ),
                     ),
                     Text(
                       '${item.quantity}',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
                       ),
                     ),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(
-                        Icons.add,
-                        color: Colors.white,
-                        size: 16,
+                    InkWell(
+                      borderRadius: const BorderRadius.horizontal(
+                        right: Radius.circular(9),
                       ),
-                      onPressed: () => widget.cart.increment(item.product.id),
+                      onTap: () => widget.cart.increment(item.product.id),
+                      child: const SizedBox(
+                        width: 30,
+                        height: 32,
+                        child: Icon(Icons.add, color: Colors.white, size: 15),
+                      ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                '₹${lineTotal.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13.5,
+                  color: _forestGreen,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBillCard() {
+    final isFree = widget.cart.deliveryFee == 0;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(radius: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'BILL DETAILS',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                  color: _textMuted,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'COD AVAILABLE',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF8D6E00),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Item Total', style: TextStyle(color: _textMuted)),
+              Text(
+                '₹${widget.cart.subtotal.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: _textDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Delivery Fee (Free above ₹499)',
+                style: TextStyle(color: _textMuted),
+              ),
+              Text(
+                isFree ? 'FREE' : '₹${widget.cart.deliveryFee.toStringAsFixed(0)}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: isFree ? _forestGreen : _textDark,
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 16, color: _borderColor),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'To Pay',
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: _textDark,
+                ),
+              ),
+              Text(
+                '₹${widget.cart.grandTotal.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: _forestGreen,
                 ),
               ),
             ],
@@ -552,22 +700,24 @@ class _CartScreenState extends State<CartScreen> {
       listenable: widget.cart,
       builder: (context, _) {
         final items = widget.cart.items;
-        final freeDeliveryRemaining = 499 - widget.cart.subtotal;
 
         return Scaffold(
           backgroundColor: _surfaceBg,
           appBar: AppBar(
+            backgroundColor: _forestGreen,
+            foregroundColor: Colors.white,
+            elevation: 0,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   'Your Cart',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
                 ),
                 Text(
                   items.isEmpty
                       ? 'Raipur Roots · Empty'
-                      : '${widget.cart.totalItemCount} ${widget.cart.totalItemCount == 1 ? 'item' : 'items'} · COD Available',
+                      : '${widget.cart.totalItemCount} ${widget.cart.totalItemCount == 1 ? 'item' : 'items'} · Cash on Delivery',
                   style: const TextStyle(
                     fontSize: 11,
                     color: Color(0xFFD8E6DF),
@@ -575,9 +725,6 @@ class _CartScreenState extends State<CartScreen> {
                 ),
               ],
             ),
-            backgroundColor: _forestGreen,
-            foregroundColor: Colors.white,
-            elevation: 0,
             actions: [
               if (items.isNotEmpty)
                 IconButton(
@@ -592,106 +739,42 @@ class _CartScreenState extends State<CartScreen> {
               : Column(
                   children: [
                     Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-                        itemCount: items.length,
-                        itemBuilder: (context, index) =>
-                            _buildCartItemCard(items[index]),
+                      child: ListView(
+                        children: [
+                          _buildFreeDeliveryBar(widget.cart.subtotal),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                            child: Column(
+                              children: items.map(_buildCartItemRow).toList(),
+                            ),
+                          ),
+                          _buildBillCard(),
+                        ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(22),
-                        ),
                         border: const Border(
                           top: BorderSide(color: _borderColor),
                         ),
                         boxShadow: [
                           BoxShadow(
                             color: _forestGreen.withValues(alpha: 0.08),
-                            blurRadius: 16,
+                            blurRadius: 14,
                             offset: const Offset(0, -4),
                           ),
                         ],
                       ),
                       child: SafeArea(
                         top: false,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                        child: Row(
                           children: [
-                            if (freeDeliveryRemaining > 0)
-                              Container(
-                                width: double.infinity,
-                                margin: const EdgeInsets.only(bottom: 12),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE6F4EA),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  'Add ₹${freeDeliveryRemaining.toStringAsFixed(0)} more for free Raipur delivery',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: _forestGreen,
-                                  ),
-                                ),
-                              ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text(
-                                  'Subtotal',
-                                  style: TextStyle(color: _textMuted),
-                                ),
-                                Text(
-                                  '₹${widget.cart.subtotal.toStringAsFixed(0)}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: _textDark,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Delivery (Free above ₹499)',
-                                  style: TextStyle(color: _textMuted),
-                                ),
-                                Text(
-                                  widget.cart.deliveryFee == 0
-                                      ? 'FREE'
-                                      : '₹${widget.cart.deliveryFee.toStringAsFixed(0)}',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: widget.cart.deliveryFee == 0
-                                        ? _forestGreen
-                                        : _textDark,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const Divider(height: 18, color: _borderColor),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Total',
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    color: _textDark,
-                                  ),
-                                ),
                                 Text(
                                   '₹${widget.cart.grandTotal.toStringAsFixed(0)}',
                                   style: const TextStyle(
@@ -700,30 +783,42 @@ class _CartScreenState extends State<CartScreen> {
                                     color: _forestGreen,
                                   ),
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: _forestGreen,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                const Text(
+                                  'VIEW BILL · COD',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: _textMuted,
                                   ),
                                 ),
-                                onPressed: _openCheckoutSheet,
-                                icon: const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 19,
-                                ),
-                                label: const Text(
-                                  'Proceed to Checkout',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
+                              ],
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: SizedBox(
+                                height: 48,
+                                child: FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: _forestGreen,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  onPressed: _openCheckoutSheet,
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Proceed to Checkout',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14.5,
+                                        ),
+                                      ),
+                                      SizedBox(width: 6),
+                                      Icon(Icons.arrow_forward_rounded, size: 18),
+                                    ],
                                   ),
                                 ),
                               ),
