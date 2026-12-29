@@ -52,29 +52,71 @@ class _CatalogScreenState extends State<CatalogScreen> {
     });
   }
 
-  void _addToCart(ProductItem item) {
-    widget.cart.addItem(item);
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _forestGreen,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        content: Text('Added ${item.name} to cart'),
-        action: SnackBarAction(
-          label: 'View Cart',
-          textColor: const Color(0xFFD8F3DC),
-          onPressed: widget.onOpenCart,
-        ),
-      ),
-    );
-  }
-
   int _qtyInCart(ProductItem item) {
     for (final entry in widget.cart.items) {
       if (entry.product.id == item.id) return entry.quantity;
     }
     return 0;
+  }
+
+  void _showToast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        backgroundColor: _forestGreen,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        content: Text(message),
+        action: SnackBarAction(
+          label: 'View Cart',
+          textColor: const Color(0xFFD8F3DC),
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            widget.onOpenCart();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _addOrIncrement(ProductItem item) {
+    final currentQty = _qtyInCart(item);
+    final minQty = item.minOrderQty < 1 ? 1 : item.minOrderQty;
+    final maxQty = item.maxOrderQty < minQty ? minQty : item.maxOrderQty;
+
+    if (currentQty >= maxQty) {
+      _showToast('Max $maxQty ${item.unitLabel} allowed per order');
+      return;
+    }
+
+    if (currentQty == 0) {
+      // Add up to minQty on first tap so staples like atta meet the cap immediately.
+      for (var i = 0; i < minQty; i++) {
+        widget.cart.addItem(item);
+      }
+      _showToast(
+        minQty > 1
+            ? 'Added $minQty × ${item.name} (Min order)'
+            : 'Added ${item.name} to cart',
+      );
+      return;
+    }
+
+    widget.cart.addItem(item);
+    _showToast('Added ${item.name} to cart');
+  }
+
+  void _decrementOrRemove(ProductItem item) {
+    final currentQty = _qtyInCart(item);
+    final minQty = item.minOrderQty < 1 ? 1 : item.minOrderQty;
+
+    if (currentQty <= minQty) {
+      widget.cart.remove(item.id);
+      return;
+    }
+    widget.cart.decrement(item.id);
   }
 
   String _formatCategoryLabel(String raw) {
@@ -91,7 +133,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   IconData _categoryIcon(String raw) {
     final upper = raw.toUpperCase();
     if (upper.contains('OIL')) return Icons.water_drop_rounded;
-    if (upper.contains('GRAIN') || upper.contains('RICE')) {
+    if (upper.contains('GRAIN') || upper.contains('RICE') || upper.contains('FLOUR')) {
       return Icons.grass_rounded;
     }
     if (upper.contains('SPICE')) return Icons.spa_rounded;
@@ -183,29 +225,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _buildStepperOrAdd(ProductItem item) {
-    final inStock = item.availableStock > 0;
     final qty = _qtyInCart(item);
-
-    if (!inStock) {
-      return Container(
-        width: 104,
-        height: 36,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: const Color(0xFFFDECEC),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.red.shade200),
-        ),
-        child: Text(
-          'SOLD OUT',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: Colors.red.shade800,
-          ),
-        ),
-      );
-    }
+    final maxQty = item.maxOrderQty < 1 ? 10 : item.maxOrderQty;
+    final atMax = qty >= maxQty;
 
     if (qty == 0) {
       return SizedBox(
@@ -223,7 +245,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
             padding: EdgeInsets.zero,
           ),
-          onPressed: () => _addToCart(item),
+          onPressed: () => _addOrIncrement(item),
           child: const Text(
             'ADD',
             style: TextStyle(
@@ -257,7 +279,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             borderRadius: const BorderRadius.horizontal(
               left: Radius.circular(10),
             ),
-            onTap: () => widget.cart.decrement(item.id),
+            onTap: () => _decrementOrRemove(item),
             child: const SizedBox(
               width: 34,
               height: 36,
@@ -276,11 +298,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
             borderRadius: const BorderRadius.horizontal(
               right: Radius.circular(10),
             ),
-            onTap: () => _addToCart(item),
-            child: const SizedBox(
+            onTap: atMax ? null : () => _addOrIncrement(item),
+            child: SizedBox(
               width: 34,
               height: 36,
-              child: Icon(Icons.add, color: Colors.white, size: 16),
+              child: Icon(
+                Icons.add,
+                color: atMax ? Colors.white54 : Colors.white,
+                size: 16,
+              ),
             ),
           ),
         ],
@@ -289,7 +315,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _buildProductTile(ProductItem item) {
-    final inStock = item.availableStock > 0;
+    final minQty = item.minOrderQty < 1 ? 1 : item.minOrderQty;
+    final maxQty = item.maxOrderQty < minQty ? minQty : item.maxOrderQty;
+    final capLabel = minQty > 1
+        ? '· Min $minQty · Max $maxQty'
+        : '· Made to order (Max $maxQty)';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -344,15 +374,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      inStock
-                          ? '· ${item.availableStock.toStringAsFixed(0)} left'
-                          : 'Out of stock',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: inStock ? _textMuted : Colors.red.shade700,
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        capLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: _textMuted,
+                        ),
                       ),
                     ),
                   ],
@@ -389,7 +421,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   const SizedBox(height: 6),
                   InkWell(
                     borderRadius: BorderRadius.circular(6),
-                    onTap: () => Navigator.pushNamed(context, '/verify'),
+                    onTap: () {
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      Navigator.pushNamed(context, '/verify');
+                    },
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -537,7 +572,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  onPressed: widget.onOpenCart,
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    widget.onOpenCart();
+                  },
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -601,7 +639,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
           IconButton(
             tooltip: 'Batch Passport',
             icon: const Icon(Icons.qr_code_scanner_rounded),
-            onPressed: () => Navigator.pushNamed(context, '/verify'),
+            onPressed: () {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              Navigator.pushNamed(context, '/verify');
+            },
           ),
           IconButton(
             tooltip: 'Refresh Catalog',
@@ -674,8 +715,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           final filtered = allProducts.where((p) {
             final matchesCat =
                 _selectedCategory == 'ALL' || p.category == _selectedCategory;
-            final matchesQuery =
-                _query.isEmpty ||
+            final matchesQuery = _query.isEmpty ||
                 p.name.toLowerCase().contains(_query) ||
                 p.manufacturerName.toLowerCase().contains(_query) ||
                 p.city.toLowerCase().contains(_query);
