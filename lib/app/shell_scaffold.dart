@@ -5,7 +5,6 @@ import '../models/batch_passport.dart';
 import '../screens/cart_screen.dart';
 import '../screens/catalog_screen.dart';
 import '../screens/order_tracking_screen.dart';
-import '../screens/passport_lookup_screen.dart';
 import '../services/batch_passport_service.dart';
 import '../state/cart_controller.dart';
 
@@ -41,17 +40,20 @@ class _ShellScaffoldState extends State<ShellScaffold> {
     super.dispose();
   }
 
+  void _switchTab(int index) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() => _selectedIndex = index);
+  }
+
   void _openCartTab() {
-    setState(() => _selectedIndex = 2);
+    _switchTab(1);
   }
 
   void _onOrderPlaced(String? orderNumber) {
-    setState(() {
-      if (orderNumber != null && orderNumber.isNotEmpty) {
-        _lastOrderNumber = orderNumber;
-      }
-      _selectedIndex = 3;
-    });
+    if (orderNumber != null && orderNumber.isNotEmpty) {
+      _lastOrderNumber = orderNumber;
+    }
+    _switchTab(2);
   }
 
   Future<void> _fetchOrdersByPhone() async {
@@ -157,6 +159,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
   }
 
   void _openTracking(String code) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -419,7 +422,7 @@ class _ShellScaffoldState extends State<ShellScaffold> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    onPressed: () => setState(() => _selectedIndex = 0),
+                    onPressed: () => _switchTab(0),
                     child: const Text('Browse Shop'),
                   ),
                 ],
@@ -600,7 +603,6 @@ class _ShellScaffoldState extends State<ShellScaffold> {
         cart: _cart,
         onOpenCart: _openCartTab,
       ),
-      const PassportLookupScreen(),
       CartScreen(
         cart: _cart,
         onOrderPlaced: _onOrderPlaced,
@@ -621,17 +623,12 @@ class _ShellScaffoldState extends State<ShellScaffold> {
             selectedIndex: _selectedIndex,
             backgroundColor: Colors.white,
             indicatorColor: const Color(0xFFD8E9DF),
-            onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+            onDestinationSelected: _switchTab,
             destinations: [
               const NavigationDestination(
                 icon: Icon(Icons.storefront_outlined),
                 selectedIcon: Icon(Icons.storefront, color: _forestGreen),
                 label: 'Shop',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.verified_outlined),
-                selectedIcon: Icon(Icons.verified, color: _forestGreen),
-                label: 'Passport',
               ),
               NavigationDestination(
                 icon: Badge(
