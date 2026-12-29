@@ -90,7 +90,7 @@ class RaipurRootsApi {
         .toList();
   }
 
-  Future> registerOrGetCustomer({
+  Future<Map<String, dynamic>> registerOrGetCustomer({
     required String fullName,
     required String phone,
     required String deliveryAddress,
@@ -115,7 +115,7 @@ class RaipurRootsApi {
     return data['customer'] as Map<String, dynamic>;
   }
 
-  Future> placeOrder({
+  Future<Map<String, dynamic>> placeOrder({
     required String customerId,
     required String deliveryAddress,
     required String productId,
@@ -150,10 +150,10 @@ class RaipurRootsApi {
     return data;
   }
 
-  Future> placeCartOrder({
+  Future<Map<String, dynamic>> placeCartOrder({
     required String customerId,
     required String deliveryAddress,
-    required List> items,
+    required List<Map<String, dynamic>> items,
     String deliverySlot = 'MORNING_FRESH',
     String paymentMethod = 'COD',
     double deliveryFee = 20,
