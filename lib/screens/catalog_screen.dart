@@ -54,10 +54,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
     super.dispose();
   }
 
-  void _reloadProducts() {
+  Future<void> _reloadProducts() async {
+    final nextFuture = _api.fetchProducts();
     setState(() {
-      _productsFuture = _api.fetchProducts();
+      _productsFuture = nextFuture;
     });
+    try {
+      await nextFuture;
+    } catch (_) {
+      // Error state is rendered by FutureBuilder.
+    }
   }
 
   int _qtyInCart(ProductItem item) {
@@ -131,6 +137,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     if (upper.isEmpty) return 'CITY_CRAFT';
     if (upper == 'SHUDDH_RAS' ||
         upper == 'OILS_GHEE_HONEY' ||
+        upper == 'OILS_CONDIMENTS' ||
         upper == 'COLD_PRESSED_OILS' ||
         upper.contains('OIL') ||
         upper.contains('GHEE') ||
@@ -138,6 +145,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       return 'SHUDDH_RAS';
     }
     if (upper == 'ANN_DAL' ||
+        upper == 'GRAINS_FLOURS' ||
         upper == 'SATTU_GRAINS' ||
         upper == 'ANAAJ_SATTU' ||
         upper.contains('SATTU') ||
@@ -216,10 +224,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
     if (query.isEmpty) return true;
     final catLabel = _formatCategoryLabel(item.category).toLowerCase();
     return item.name.toLowerCase().contains(query) ||
+        item.sku.toLowerCase().contains(query) ||
         item.manufacturerName.toLowerCase().contains(query) ||
         item.city.toLowerCase().contains(query) ||
         item.category.toLowerCase().contains(query) ||
         catLabel.contains(query);
+  }
+
+  void _openVerifyScreen(ProductItem? item) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    Navigator.pushNamed(context, '/verify', arguments: item?.batchId);
   }
 
   Widget _buildLoadingSkeleton() {
@@ -688,10 +702,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   const SizedBox(height: 8),
                   InkWell(
                     borderRadius: BorderRadius.circular(8),
-                    onTap: () {
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      Navigator.pushNamed(context, '/verify');
-                    },
+                    onTap: () => _openVerifyScreen(item),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -952,10 +963,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           IconButton(
             tooltip: 'Batch Passport',
             icon: const Icon(Icons.qr_code_scanner_rounded),
-            onPressed: () {
-              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              Navigator.pushNamed(context, '/verify');
-            },
+            onPressed: () => _openVerifyScreen(null),
           ),
           IconButton(
             tooltip: 'Refresh Catalog',
@@ -988,18 +996,30 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       const Icon(
                         Icons.cloud_off_rounded,
                         size: 36,
-                        color: _textMuted,
+                        color: _forestGreen,
                       ),
                       const SizedBox(height: 10),
+                      const Text(
+                        'Unable to load catalog',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: _textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
                       Text(
-                        'Could not connect to Raipur Roots API:\n${snapshot.error}',
+                        '${snapshot.error}',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 13, color: _textDark),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: _textMuted),
                       ),
                       const SizedBox(height: 14),
                       FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: _forestGreen,
+                          foregroundColor: Colors.white,
                         ),
                         onPressed: _reloadProducts,
                         child: const Text('Retry'),
@@ -1011,165 +1031,114 @@ class _CatalogScreenState extends State<CatalogScreen> {
             );
           }
 
-          final allProducts = snapshot.data ?? [];
-          if (allProducts.isEmpty) {
-            return const Center(
-              child: Text('No active batches available right now.'),
-            );
-          }
-
-          final extraCategories = <String>{
-            for (final p in allProducts)
-              if (p.category.trim().isNotEmpty &&
-                  !_defaultCategories.contains(_canonicalCategory(p.category)))
-                p.category.trim(),
-          }.toList();
-
-          final categories = [..._defaultCategories, ...extraCategories];
-
+          final allProducts = snapshot.data ?? const <ProductItem>[];
           final filtered = allProducts
-              .where((p) => _matchesCategory(p, _selectedCategory) && _matchesSearch(p, _query))
+              .where(
+                (p) =>
+                    _matchesCategory(p, _selectedCategory) &&
+                    _matchesSearch(p, _query),
+              )
               .toList();
 
-          return ListenableBuilder(
-            listenable: widget.cart,
-            builder: (context, _) {
-              return Column(
-                children: [
-                  Container(
-                    decoration: const BoxDecoration(
-                      color: _forestGreen,
-                      borderRadius: BorderRadius.vertical(
-                        bottom: Radius.circular(18),
+          return RefreshIndicator(
+            color: _forestGreen,
+            onRefresh: _reloadProducts,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
+              children: [
+                _buildOfferStrip(),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    decoration: InputDecoration(
+                      hintText: 'Search oils, rice, millets, makers...',
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: _textMuted,
                       ),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
-                    child: TextField(
-                      controller: _searchCtrl,
-                      decoration: InputDecoration(
-                        hintText: 'Search oils, honey, sattu, pattal, murti...',
-                        hintStyle: const TextStyle(
-                          fontSize: 13,
-                          color: _textMuted,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.clear_rounded),
+                              onPressed: () => _searchCtrl.clear(),
+                            ),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: _borderColor),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: _borderColor),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
                           color: _forestGreen,
-                        ),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: const Icon(
-                                  Icons.close_rounded,
-                                  color: _textMuted,
-                                ),
-                                onPressed: () => _searchCtrl.clear(),
-                              ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 11,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
+                          width: 1.5,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _buildOfferStrip(),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, idx) {
-                        final cat = categories[idx];
-                        final selected = _selectedCategory == cat;
-                        return ChoiceChip(
-                          selected: selected,
-                          showCheckmark: false,
-                          backgroundColor: Colors.white,
-                          selectedColor: _forestGreen,
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 40,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _defaultCategories.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final cat = _defaultCategories[index];
+                      final selected = _selectedCategory == cat;
+                      return ChoiceChip(
+                        label: Text(_formatCategoryLabel(cat)),
+                        avatar: cat == 'ALL'
+                            ? null
+                            : Icon(
+                                _categoryIcon(cat),
+                                size: 16,
+                                color: selected ? Colors.white : _forestGreen,
+                              ),
+                        selected: selected,
+                        selectedColor: _forestGreen,
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          color: selected ? Colors.white : _textDark,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
                           side: BorderSide(
                             color: selected ? _forestGreen : _borderColor,
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          avatar: Icon(
-                            _categoryIcon(cat),
-                            size: 16,
-                            color: selected ? Colors.white : _forestGreen,
-                          ),
-                          label: Text(
-                            _formatCategoryLabel(cat),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: selected ? Colors.white : _textDark,
-                            ),
-                          ),
-                          onSelected: (_) {
-                            setState(() => _selectedCategory = cat);
-                          },
-                        );
-                      },
-                    ),
+                        ),
+                        onSelected: (_) {
+                          setState(() => _selectedCategory = cat);
+                        },
+                      );
+                    },
                   ),
-                  const SizedBox(height: 10),
+                ),
+                const SizedBox(height: 12),
+                if (filtered.isEmpty)
+                  _buildNoMatchesCard()
+                else
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Row(
-                      children: [
-                        Text(
-                          '${filtered.length} ${filtered.length == 1 ? 'item' : 'items'} available',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: _textMuted,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (_selectedCategory != 'ALL' || _query.isNotEmpty)
-                          TextButton(
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              setState(() {
-                                _selectedCategory = 'ALL';
-                                _query = '';
-                              });
-                            },
-                            child: const Text(
-                              'Reset',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: _forestGreen,
-                              ),
-                            ),
-                          ),
-                      ],
+                    child: Column(
+                      children: filtered.map(_buildProductTile).toList(),
                     ),
                   ),
-                  Expanded(
-                    child: filtered.isEmpty
-                        ? _buildNoMatchesCard()
-                        : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
-                            itemCount: filtered.length,
-                            itemBuilder: (_, i) => _buildProductTile(filtered[i]),
-                          ),
-                  ),
-                ],
-              );
-            },
+              ],
+            ),
           );
         },
       ),
