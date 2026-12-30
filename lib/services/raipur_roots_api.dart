@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -8,6 +9,7 @@ class ProductItem {
   final String category;
   final String collectionType;
   final String unitLabel;
+  final String? imageUrl;
   final int minOrderQty;
   final int maxOrderQty;
   final double sellingPrice;
@@ -24,6 +26,7 @@ class ProductItem {
     required this.category,
     required this.collectionType,
     required this.unitLabel,
+    this.imageUrl,
     this.minOrderQty = 1,
     this.maxOrderQty = 10,
     required this.sellingPrice,
@@ -44,6 +47,16 @@ class ProductItem {
     return asDouble?.toInt() ?? fallback;
   }
 
+  static String? _parseImageUrl(dynamic value) {
+    if (value == null) return null;
+    final trimmed = value.toString().trim();
+    if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme) return null;
+    if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+    return trimmed;
+  }
+
   factory ProductItem.fromJson(Map<String, dynamic> json) {
     final minQty = _parseInt(json['min_order_qty'], 1);
     final rawMax = _parseInt(json['max_order_qty'], 10);
@@ -58,6 +71,7 @@ class ProductItem {
       category: json['category']?.toString() ?? '',
       collectionType: json['collection_type']?.toString() ?? '',
       unitLabel: json['unit_label']?.toString() ?? '',
+      imageUrl: _parseImageUrl(json['image_url']),
       minOrderQty: safeMin,
       maxOrderQty: safeMax,
       sellingPrice: double.tryParse(json['selling_price'].toString()) ?? 0.0,
