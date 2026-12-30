@@ -25,6 +25,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
   static const Color _textMuted = Color(0xFF63756A);
   static const Color _badgeBg = Color(0xFFE6F4EA);
 
+  static const List<String> _defaultCategories = [
+    'ALL',
+    'SHUDDH_RAS',
+    'ANN_DAL',
+    'SPICES_PANTRY',
+    'CITY_CRAFT',
+  ];
+
   final RaipurRootsApi _api = RaipurRootsApi();
   final TextEditingController _searchCtrl = TextEditingController();
   late Future<List<ProductItem>> _productsFuture;
@@ -92,7 +100,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }
 
     if (currentQty == 0) {
-      // Add up to minQty on first tap so staples like atta meet the cap immediately.
       for (var i = 0; i < minQty; i++) {
         widget.cart.addItem(item);
       }
@@ -119,25 +126,174 @@ class _CatalogScreenState extends State<CatalogScreen> {
     widget.cart.decrement(item.id);
   }
 
+  String _canonicalCategory(String raw) {
+    final upper = raw.trim().toUpperCase();
+    if (upper.isEmpty) return 'CITY_CRAFT';
+    if (upper == 'SHUDDH_RAS' ||
+        upper == 'OILS_GHEE_HONEY' ||
+        upper == 'COLD_PRESSED_OILS' ||
+        upper.contains('OIL') ||
+        upper.contains('GHEE') ||
+        upper.contains('HONEY')) {
+      return 'SHUDDH_RAS';
+    }
+    if (upper == 'ANN_DAL' ||
+        upper == 'SATTU_GRAINS' ||
+        upper == 'ANAAJ_SATTU' ||
+        upper.contains('SATTU') ||
+        upper.contains('GRAIN') ||
+        upper.contains('RICE') ||
+        upper.contains('FLOUR') ||
+        upper.contains('DAL') ||
+        upper.contains('MILLET') ||
+        upper.contains('PULSES')) {
+      return 'ANN_DAL';
+    }
+    if (upper == 'SPICES_PANTRY' ||
+        upper.contains('SPICE') ||
+        upper.contains('PICKLE') ||
+        upper.contains('PAPAD') ||
+        upper.contains('PANTRY')) {
+      return 'SPICES_PANTRY';
+    }
+    if (upper == 'CITY_CRAFT' ||
+        upper.contains('CRAFT') ||
+        upper.contains('MURTI') ||
+        upper.contains('PATTAL') ||
+        upper.contains('DONA') ||
+        upper.contains('POTTERY') ||
+        upper.contains('BAMBOO') ||
+        upper.contains('HANDLOOM')) {
+      return 'CITY_CRAFT';
+    }
+    return raw.trim();
+  }
+
   String _formatCategoryLabel(String raw) {
-    if (raw == 'ALL') return 'All';
-    return raw
-        .replaceAll('_', ' ')
-        .toLowerCase()
-        .split(' ')
-        .where((w) => w.isNotEmpty)
-        .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
-        .join(' ');
+    switch (_canonicalCategory(raw)) {
+      case 'ALL':
+        return 'All';
+      case 'SHUDDH_RAS':
+        return 'Shuddh Ras';
+      case 'ANN_DAL':
+        return 'Ann & Dal';
+      case 'SPICES_PANTRY':
+        return 'Spices & Pantry';
+      case 'CITY_CRAFT':
+        return 'City Craft';
+      default:
+        return raw
+            .replaceAll('_', ' ')
+            .toLowerCase()
+            .split(' ')
+            .where((w) => w.isNotEmpty)
+            .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
+            .join(' ');
+    }
   }
 
   IconData _categoryIcon(String raw) {
-    final upper = raw.toUpperCase();
-    if (upper.contains('OIL')) return Icons.water_drop_rounded;
-    if (upper.contains('GRAIN') || upper.contains('RICE') || upper.contains('FLOUR')) {
-      return Icons.grass_rounded;
+    switch (_canonicalCategory(raw)) {
+      case 'SHUDDH_RAS':
+        return Icons.water_drop_rounded;
+      case 'ANN_DAL':
+        return Icons.grass_rounded;
+      case 'SPICES_PANTRY':
+        return Icons.spa_rounded;
+      case 'CITY_CRAFT':
+        return Icons.palette_rounded;
+      default:
+        return Icons.storefront_rounded;
     }
-    if (upper.contains('SPICE')) return Icons.spa_rounded;
-    return Icons.eco_rounded;
+  }
+
+  bool _matchesCategory(ProductItem item, String selected) {
+    if (selected == 'ALL') return true;
+    return _canonicalCategory(item.category) == _canonicalCategory(selected);
+  }
+
+  bool _matchesSearch(ProductItem item, String query) {
+    if (query.isEmpty) return true;
+    final catLabel = _formatCategoryLabel(item.category).toLowerCase();
+    return item.name.toLowerCase().contains(query) ||
+        item.manufacturerName.toLowerCase().contains(query) ||
+        item.city.toLowerCase().contains(query) ||
+        item.category.toLowerCase().contains(query) ||
+        catLabel.contains(query);
+  }
+
+  Widget _buildLoadingSkeleton() {
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 18),
+      itemCount: 4,
+      itemBuilder: (_, _) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _borderColor),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 82,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: _badgeBg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECF0EB),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: 140,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECF0EB),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 96,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: _badgeBg,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                width: 118,
+                height: 104,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECF0EB),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildOfferStrip() {
@@ -148,8 +304,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
         Icons.local_shipping_outlined,
       ),
       (
-        'BATCH VERIFIED',
-        'Lab & FSSAI passport',
+        'VERIFIED MAKERS',
+        'Local craft & FSSAI batches',
         Icons.verified_outlined,
       ),
       (
@@ -160,7 +316,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     ];
 
     return SizedBox(
-      height: 66,
+      height: 64,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 14),
         scrollDirection: Axis.horizontal,
@@ -169,12 +325,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
         itemBuilder: (context, idx) {
           final (title, subtitle, icon) = offers[idx];
           return Container(
-            width: 182,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            width: 186,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: _borderColor),
+              boxShadow: [
+                BoxShadow(
+                  color: _forestGreen.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -198,12 +361,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                           color: _forestGreen,
-                          letterSpacing: 0.3,
+                          letterSpacing: 0.35,
                         ),
                       ),
+                      const SizedBox(height: 1),
                       Text(
                         subtitle,
                         maxLines: 1,
@@ -224,6 +388,96 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
+  Widget _buildFallbackThumb(ProductItem item) {
+    return Container(
+      height: 104,
+      width: 118,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE6F4EA), Color(0xFFD4E8DC)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _borderColor),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            _categoryIcon(item.category),
+            size: 32,
+            color: _forestGreen,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            item.unitLabel,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: _textDark,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProductThumbnail(ProductItem item) {
+    final url = item.imageUrl?.trim() ?? '';
+    if (url.isEmpty) {
+      return _buildFallbackThumb(item);
+    }
+
+    return Container(
+      height: 104,
+      width: 118,
+      decoration: BoxDecoration(
+        color: _badgeBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _borderColor),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.network(
+              url,
+              fit: BoxFit.cover,
+              cacheWidth: 354,
+              cacheHeight: 312,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return _buildFallbackThumb(item);
+              },
+              errorBuilder: (_, _, _) => _buildFallbackThumb(item),
+            ),
+            Positioned(
+              left: 6,
+              top: 6,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.58),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  item.unitLabel,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStepperOrAdd(ProductItem item) {
     final qty = _qtyInCart(item);
     final maxQty = item.maxOrderQty < 1 ? 10 : item.maxOrderQty;
@@ -235,11 +489,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
         height: 36,
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
-            elevation: 3,
-            shadowColor: _forestGreen.withValues(alpha: 0.2),
+            elevation: 2,
+            shadowColor: _forestGreen.withValues(alpha: 0.18),
             backgroundColor: Colors.white,
             foregroundColor: _forestGreen,
-            side: const BorderSide(color: _forestGreen, width: 1.2),
+            side: const BorderSide(color: _forestGreen, width: 1.25),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -318,8 +572,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final minQty = item.minOrderQty < 1 ? 1 : item.minOrderQty;
     final maxQty = item.maxOrderQty < minQty ? minQty : item.maxOrderQty;
     final capLabel = minQty > 1
-        ? '· Min $minQty · Max $maxQty'
-        : '· Made to order (Max $maxQty)';
+        ? 'Min $minQty · Max $maxQty'
+        : 'Max $maxQty per order';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -330,9 +584,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
         border: Border.all(color: _borderColor),
         boxShadow: [
           BoxShadow(
-            color: _forestGreen.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: _forestGreen.withValues(alpha: 0.045),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -343,7 +597,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -357,8 +614,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.verified_rounded,
+                          Icon(
+                            _categoryIcon(item.category),
                             size: 12,
                             color: _forestGreen,
                           ),
@@ -374,22 +631,17 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        capLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: _textMuted,
-                        ),
+                    Text(
+                      capLabel,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: _textMuted,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 7),
+                const SizedBox(height: 8),
                 Text(
                   item.name,
                   maxLines: 2,
@@ -401,14 +653,29 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     height: 1.2,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '₹${item.sellingPrice.toStringAsFixed(0)} · per ${item.unitLabel}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: _forestGreen,
-                  ),
+                const SizedBox(height: 5),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '₹${item.sellingPrice.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w900,
+                        color: _forestGreen,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '/ ${item.unitLabel}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _textMuted,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -418,32 +685,46 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   style: const TextStyle(fontSize: 12, color: _textMuted),
                 ),
                 if (item.fssaiLicenseNo.isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   InkWell(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(8),
                     onTap: () {
                       ScaffoldMessenger.of(context).hideCurrentSnackBar();
                       Navigator.pushNamed(context, '/verify');
                     },
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.qr_code_2_rounded,
-                          size: 15,
-                          color: _accentGreen,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'FSSAI ${item.fssaiLicenseNo} · Passport',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _surfaceBg,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: _borderColor),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.qr_code_2_rounded,
+                            size: 14,
                             color: _accentGreen,
-                            decoration: TextDecoration.underline,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'FSSAI ${item.fssaiLicenseNo} · Passport',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: _accentGreen,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -453,55 +734,87 @@ class _CatalogScreenState extends State<CatalogScreen> {
           const SizedBox(width: 12),
           SizedBox(
             width: 118,
-            child: Column(
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.bottomCenter,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.bottomCenter,
-                  children: [
-                    Container(
-                      height: 104,
-                      width: 118,
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFE6F4EA), Color(0xFFD8E6DF)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: _borderColor),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            _categoryIcon(item.category),
-                            size: 32,
-                            color: _forestGreen,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            item.unitLabel,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: _textDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      child: _buildStepperOrAdd(item),
-                    ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _buildProductThumbnail(item),
+                ),
+                Positioned(
+                  bottom: 0,
+                  child: _buildStepperOrAdd(item),
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildNoMatchesCard() {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _borderColor),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircleAvatar(
+              radius: 26,
+              backgroundColor: _badgeBg,
+              child: Icon(
+                Icons.search_off_rounded,
+                size: 26,
+                color: _forestGreen,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'No matching batches found',
+              style: TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+                color: _textDark,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Try a different search term or reset your category filter.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: _textMuted),
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _forestGreen,
+                side: const BorderSide(color: _forestGreen),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () {
+                _searchCtrl.clear();
+                setState(() {
+                  _selectedCategory = 'ALL';
+                  _query = '';
+                });
+              },
+              child: const Text(
+                'Clear Filters',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -625,7 +938,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     ],
                   ),
                   Text(
-                    'DesiRoots · Farm-Direct Batches',
+                    'Raipur Roots · Local Makers & Goods',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11, color: Color(0xFFD8E6DF)),
@@ -656,9 +969,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         future: _productsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: _forestGreen),
-            );
+            return _buildLoadingSkeleton();
           }
           if (snapshot.hasError) {
             return Center(
@@ -707,20 +1018,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
             );
           }
 
-          final categories = <String>{
-            'ALL',
-            ...allProducts.map((p) => p.category).where((c) => c.isNotEmpty),
+          final extraCategories = <String>{
+            for (final p in allProducts)
+              if (p.category.trim().isNotEmpty &&
+                  !_defaultCategories.contains(_canonicalCategory(p.category)))
+                p.category.trim(),
           }.toList();
 
-          final filtered = allProducts.where((p) {
-            final matchesCat =
-                _selectedCategory == 'ALL' || p.category == _selectedCategory;
-            final matchesQuery = _query.isEmpty ||
-                p.name.toLowerCase().contains(_query) ||
-                p.manufacturerName.toLowerCase().contains(_query) ||
-                p.city.toLowerCase().contains(_query);
-            return matchesCat && matchesQuery;
-          }).toList();
+          final categories = [..._defaultCategories, ...extraCategories];
+
+          final filtered = allProducts
+              .where((p) => _matchesCategory(p, _selectedCategory) && _matchesSearch(p, _query))
+              .toList();
 
           return ListenableBuilder(
             listenable: widget.cart,
@@ -728,14 +1037,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
               return Column(
                 children: [
                   Container(
-                    color: _forestGreen,
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    decoration: const BoxDecoration(
+                      color: _forestGreen,
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.circular(18),
+                      ),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
                     child: TextField(
                       controller: _searchCtrl,
                       decoration: InputDecoration(
-                        hintText: 'Search cold-pressed oils, makers, batches...',
+                        hintText: 'Search oils, honey, sattu, pattal, murti...',
                         hintStyle: const TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 13,
                           color: _textMuted,
                         ),
                         prefixIcon: const Icon(
@@ -745,14 +1059,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 18),
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  color: _textMuted,
+                                ),
                                 onPressed: () => _searchCtrl.clear(),
                               ),
                         filled: true,
                         fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
                         ),
                       ),
@@ -760,7 +1081,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ),
                   const SizedBox(height: 12),
                   _buildOfferStrip(),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   SizedBox(
                     height: 38,
                     child: ListView.separated(
@@ -770,49 +1091,81 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (context, idx) {
                         final cat = categories[idx];
-                        final selected = cat == _selectedCategory;
+                        final selected = _selectedCategory == cat;
                         return ChoiceChip(
-                          label: Text(_formatCategoryLabel(cat)),
                           selected: selected,
-                          checkmarkColor: Colors.white,
-                          selectedColor: _forestGreen,
+                          showCheckmark: false,
                           backgroundColor: Colors.white,
-                          labelStyle: TextStyle(
-                            color: selected ? Colors.white : _textDark,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
+                          selectedColor: _forestGreen,
                           side: BorderSide(
                             color: selected ? _forestGreen : _borderColor,
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(99),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          onSelected: (_) =>
-                              setState(() => _selectedCategory = cat),
+                          avatar: Icon(
+                            _categoryIcon(cat),
+                            size: 16,
+                            color: selected ? Colors.white : _forestGreen,
+                          ),
+                          label: Text(
+                            _formatCategoryLabel(cat),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: selected ? Colors.white : _textDark,
+                            ),
+                          ),
+                          onSelected: (_) {
+                            setState(() => _selectedCategory = cat);
+                          },
                         );
                       },
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: RefreshIndicator(
-                      color: _forestGreen,
-                      onRefresh: () async => _reloadProducts(),
-                      child: filtered.isEmpty
-                          ? ListView(
-                              children: const [
-                                SizedBox(height: 80),
-                                Center(child: Text('No matching products found.')),
-                              ],
-                            )
-                          : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
-                              itemCount: filtered.length,
-                              itemBuilder: (context, index) =>
-                                  _buildProductTile(filtered[index]),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(
+                      children: [
+                        Text(
+                          '${filtered.length} ${filtered.length == 1 ? 'item' : 'items'} available',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: _textMuted,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (_selectedCategory != 'ALL' || _query.isNotEmpty)
+                          TextButton(
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() {
+                                _selectedCategory = 'ALL';
+                                _query = '';
+                              });
+                            },
+                            child: const Text(
+                              'Reset',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: _forestGreen,
+                              ),
                             ),
+                          ),
+                      ],
                     ),
+                  ),
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? _buildNoMatchesCard()
+                        : ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
+                            itemCount: filtered.length,
+                            itemBuilder: (_, i) => _buildProductTile(filtered[i]),
+                          ),
                   ),
                 ],
               );
